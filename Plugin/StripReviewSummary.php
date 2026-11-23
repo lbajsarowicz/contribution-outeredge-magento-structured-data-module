@@ -12,18 +12,33 @@ class StripReviewSummary
             return $result;
         }
         
+        $useInternalErrors = libxml_use_internal_errors(true);
+
         try {
             $dom = new \DOMDocument;
-            $dom->loadHTML($result);
+            $dom->loadHTML('<?xml encoding="UTF-8">' . $result);
             $xpath = new \DOMXPath($dom);
             $nodes = $xpath->query("//@itemprop|//@itemscope|//@itemtype");
             foreach ($nodes as $node) {
                 $node->parentNode->removeAttribute($node->nodeName);
             }
     
-            return $dom->saveHTML();
+            $body = $dom->getElementsByTagName('body')->item(0);
+            if (!$body) {
+                return $result;
+            }
+
+            $html = '';
+            foreach ($body->childNodes as $child) {
+                $html .= $dom->saveHTML($child);
+            }
+
+            return $html;
         } catch(\Exception $e) {
             return $result;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($useInternalErrors);
         }
     }
 }

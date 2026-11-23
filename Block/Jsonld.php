@@ -631,14 +631,18 @@ class Jsonld extends Template
     }
 
     /**
-     * Build a SearchAction for WebSite.potentialAction (sitelinks searchbox).
-     * Returns [] when disabled or the search route is empty.
+     * Build a SearchAction for WebSite.potentialAction.
+     *
+     * The query is passed as a raw string so the {search_term_string}
+     * placeholder is not URL-encoded by http_build_query().
      *
      * @return array<string, mixed>
      */
     public function getSearchActionSchema(): array
     {
-        $target = $this->getBaseUrl() . '/catalogsearch/result/?q={search_term_string}';
+        $target = $this->getUrl('catalogsearch/result/', [
+            '_query' => 'q={search_term_string}',
+        ]);
         return [
             '@type' => 'SearchAction',
             'target' => [
@@ -706,11 +710,9 @@ class Jsonld extends Template
     }
 
     /**
-     * Ensure the BreadcrumbList JSON-LD always includes the current page as
-     * the final ListItem on Hub/Collection pages, even when the rendered
-     * Magento Breadcrumbs block only contains "Home". Without this, AI
-     * search engines cannot infer the relationship between the homepage and
-     * the deep category hub (e.g. /hub/surfboards).
+     * Ensure the BreadcrumbList JSON-LD includes the current category or
+     * product as the final ListItem when rendered breadcrumbs contain only
+     * "Home".
      *
      * @param array<int, array<string, mixed>> $list
      * @return array<int, array<string, mixed>>
@@ -753,12 +755,12 @@ class Jsonld extends Template
     }
 
     /**
-     * Augment the breadcrumb chain when on a Collection page so the JSON-LD
-     * always includes the current page as the final ListItem.
+     * Augment category and product breadcrumb chains so the JSON-LD always
+     * includes the current page as the final ListItem.
      */
     private function shouldAugmentBreadcrumb(): bool
     {
-        return $this->isCollectionPage();
+        return $this->isCollectionPage() || $this->getPageType() === self::PAGE_TYPE_ITEMPAGE;
     }
 
     /**
